@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小五英文單字衝刺 - 填空挑戰</title>
+    <style>
+        :root { --primary: #4f46e5; --success: #10b981; --danger: #ef4444; --bg: #f8fafc; }
+        body { font-family: 'Segoe UI', 'PingFang TC', sans-serif; background-color: var(--bg); margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 15px; }
+        .container { background: white; width: 100%; max-width: 480px; border-radius: 24px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); padding: 2.5rem; text-align: center; }
+        .progress-text { color: #64748b; font-size: 0.9rem; margin-bottom: 1rem; font-weight: 600; }
+        .chinese-hint { font-size: 2.2rem; color: #1e293b; margin-bottom: 0.5rem; font-weight: 800; }
+        .word-blanks { font-size: 1.8rem; color: var(--primary); letter-spacing: 6px; margin-bottom: 2rem; font-family: 'Courier New', Courier, monospace; font-weight: bold; }
+        input { width: 100%; border: 3px solid #e2e8f0; border-radius: 16px; padding: 18px; font-size: 1.5rem; text-align: center; outline: none; transition: all 0.2s; box-sizing: border-box; }
+        input:focus { border-color: var(--primary); background: #fdfdff; }
+        .feedback { min-height: 1.5rem; margin-top: 1.5rem; font-weight: bold; font-size: 1.1rem; }
+        .correct { color: var(--success); }
+        .wrong { color: var(--danger); }
+        button { background: var(--primary); color: white; border: none; padding: 18px; border-radius: 16px; font-size: 1.2rem; font-weight: bold; cursor: pointer; width: 100%; margin-top: 1.5rem; transition: transform 0.1s; }
+        button:active { transform: scale(0.98); }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container" id="game-box">
+    <div class="progress-text" id="info">載入中...</div>
+    <div id="quiz-area">
+        <div class="chinese-hint" id="chinese">題目</div>
+        <div class="word-blanks" id="visual-hint">A _ _ _</div>
+        <input type="text" id="answer-input" placeholder="請打出完整單字" autocomplete="off" spellcheck="false">
+        <div id="feedback" class="feedback"></div>
+        <button id="next-btn">檢查答案</button>
+    </div>
+    <div id="result-area" class="hidden">
+        <h2 style="font-size: 2rem;">🏆 練習完成！</h2>
+        <p id="stat-text" style="font-size: 1.2rem; color: #64748b;"></p>
+        <button onclick="location.reload()">再練一次</button>
+    </div>
+</div>
+
+<script>
+    // 匯入 2-17 週所有單字 
+    const wordBank = [
+        { eng: "love", chi: "愛" }, { eng: "lunch", chi: "午餐" }, { eng: "people", chi: "人" }, { eng: "strawberry", chi: "草莓" }, { eng: "tomato", chi: "蕃茄" }, { eng: "peach", chi: "桃子" }, { eng: "paint", chi: "畫" }, { eng: "tongue", chi: "舌頭" }, { eng: "taste", chi: "嚐" }, { eng: "tall", chi: "高的" },
+        { eng: "frisbee", chi: "飛盤" }, { eng: "wish", chi: "願望" }, { eng: "banana", chi: "香蕉" }, { eng: "pear", chi: "梨子" }, { eng: "dangerous", chi: "危險的" }, { eng: "priority", chi: "優先" }, { eng: "rat", chi: "老鼠" }, { eng: "dollar", chi: "元" }, { eng: "train", chi: "火車" }, { eng: "steam", chi: "蒸氣" },
+        { eng: "map", chi: "地圖" }, { eng: "urban", chi: "城市的" }, { eng: "rural", chi: "農村的" }, { eng: "object", chi: "物體" }, { eng: "duck", chi: "鴨" }, { eng: "star", chi: "星星" }, { eng: "much", chi: "許多" }, { eng: "only", chi: "只有" }, { eng: "electric", chi: "電的" }, { eng: "track", chi: "軌道" },
+        { eng: "bullet", chi: "子彈" }, { eng: "scenery", chi: "風景" }, { eng: "aisle", chi: "走道" }, { eng: "Thursday", chi: "星期四" }, { eng: "jeans", chi: "牛仔褲" }, { eng: "jacket", chi: "外套" }, { eng: "beach", chi: "海邊" }, { eng: "science", chi: "自然科學" }, { eng: "homework", chi: "家庭作業" }, { eng: "cheer", chi: "喝采" },
+        { eng: "Friday", chi: "星期五" }, { eng: "Saturday", chi: "星期六" }, { eng: "today", chi: "今天" }, { eng: "job", chi: "工作" }, { eng: "guitar", chi: "吉他" }, { eng: "sense", chi: "感官" }, { eng: "use", chi: "使用" }, { eng: "sticky", chi: "黏的" }, { eng: "sour", chi: "酸的" }, { eng: "chalk", chi: "粉筆" },
+        { eng: "cry", chi: "哭泣" }, { eng: "cook", chi: "煮" }, { eng: "bath", chi: "泡澡" }, { eng: "watch TV", chi: "看電視" }, { eng: "fruit", chi: "水果" }, { eng: "papaya", chi: "木瓜" }, { eng: "mirror", chi: "鏡子" }, { eng: "myself", chi: "我自己" }, { eng: "Mr.", chi: "男士" }, { eng: "Mrs.", chi: "女士" },
+        { eng: "Miss", chi: "小姐" }, { eng: "dig", chi: "挖" }, { eng: "doctor", chi: "醫生" }, { eng: "turn", chi: "轉動" }, { eng: "kiwi", chi: "奇異果" }, { eng: "guava", chi: "芭樂" }, { eng: "thing", chi: "事情" }, { eng: "colorful", chi: "色彩繽紛的" }, { eng: "engineer", chi: "工程師" }, { eng: "singer", chi: "歌手" },
+        { eng: "teacher", chi: "老師" }, { eng: "hear", chi: "聽" }, { eng: "smell", chi: "聞" }, { eng: "brush", chi: "刷/刷子" }, { eng: "tooth", chi: "牙齒" }, { eng: "toothpaste", chi: "牙膏" }, { eng: "say", chi: "說" }, { eng: "reporter", chi: "記者/報告者" }, { eng: "breakfast", chi: "早餐" }, { eng: "salad", chi: "沙拉" },
+        { eng: "grape", chi: "葡萄" }, { eng: "fresh", chi: "新鮮的" }, { eng: "skin", chi: "皮膚" }, { eng: "feel", chi: "感覺" }, { eng: "Monday", chi: "星期一" }, { eng: "belt", chi: "腰帶" }, { eng: "read", chi: "讀" }, { eng: "Chinese", chi: "中文/中國人" }, { eng: "English", chi: "英文" }, { eng: "gym", chi: "體育館" },
+        { eng: "badge", chi: "徽章" }, { eng: "hanger", chi: "衣架" }, { eng: "Tuesday", chi: "星期二" }, { eng: "skirt", chi: "裙子" }, { eng: "sleep", chi: "睡覺" }, { eng: "by", chi: "在…旁邊" }, { eng: "math", chi: "數學" }, { eng: "music", chi: "音樂" }, { eng: "PE", chi: "體育" }, { eng: "machine", chi: "機器" },
+        { eng: "sand", chi: "沙" }, { eng: "Wednesday", chi: "星期三" }, { eng: "hat", chi: "帽子" }, { eng: "vest", chi: "背心" }, { eng: "juice", chi: "果汁" }, { eng: "about", chi: "關於" }, { eng: "counter", chi: "櫃檯" }, { eng: "against", chi: "反對" },
+        { eng: "Sunday", chi: "星期日" }, { eng: "day", chi: "天/白天" }, { eng: "play", chi: "玩耍" }, { eng: "meat", chi: "肉" }, { eng: "art", chi: "藝術" }, { eng: "computer", chi: "電腦" }, { eng: "radio", chi: "收音機" }, { eng: "wallet", chi: "皮夾" }
+    ];
+
+    let currentIdx = 0;
+    let score = 0;
+    let shuffled = [];
+
+    function init() {
+        shuffled = [...wordBank].sort(() => Math.random() - 0.5);
+        updateQuiz();
+    }
+
+    function updateQuiz() {
+        const item = shuffled[currentIdx];
+        document.getElementById('info').innerText = `題目：${currentIdx + 1} / ${shuffled.length} | 分數：${score}`;
+        document.getElementById('chinese').innerText = item.chi;
+        
+        // 核心邏輯：顯示首字母 + 底線
+        const first = item.eng[0];
+        // 處理空格（如 watch TV）
+        let hints = first;
+        for(let i = 1; i < item.eng.length; i++) {
+            if(item.eng[i] === " ") hints += "  ";
+            else hints += " _";
+        }
+        document.getElementById('visual-hint').innerText = hints;
+        
+        const input = document.getElementById('answer-input');
+        input.value = "";
+        input.focus();
+        document.getElementById('feedback').innerText = "";
+        document.getElementById('next-btn').innerText = "檢查答案";
+    }
+
+    function check() {
+        const btn = document.getElementById('next-btn');
+        if (btn.innerText === "下一題") {
+            currentIdx++;
+            if (currentIdx < shuffled.length) updateQuiz();
+            else finish();
+            return;
+        }
+
+        const userAns = document.getElementById('answer-input').value.trim();
+        const correctAns = shuffled[currentIdx].eng;
+        const feedback = document.getElementById('feedback');
+
+        if (userAns === correctAns) {
+            feedback.innerText = "✨ 太棒了！答對了";
+            feedback.className = "feedback correct";
+            score += 10;
+        } else {
+            feedback.innerText = `❌ 可惜！正確答案是: ${correctAns}`;
+            feedback.className = "feedback wrong";
+        }
+        btn.innerText = "下一題";
+    }
+
+    function finish() {
+        document.getElementById('quiz-area').classList.add('hidden');
+        document.getElementById('result-area').classList.remove('hidden');
+        document.getElementById('stat-text').innerText = `總共 ${shuffled.length} 題，你拿到了 ${score} 分！`;
+    }
+
+    document.getElementById('next-btn').addEventListener('click', check);
+    document.getElementById('answer-input').addEventListener('keypress', (e) => { if(e.key === 'Enter') check(); });
+
+    init();
+</script>
+
+</body>
+</html>
